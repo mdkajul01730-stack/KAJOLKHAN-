@@ -24,13 +24,14 @@
     <string name="empty_photo_desc">Front-facing portrait works best for realistic lip-sync</string>
 
     <string name="step_voice_title">2. Voice Track (Max 1:00)</string>
-    <string name="tab_record">Record Mic</string>
-    <string name="tab_import">Import Audio</string>
-    <string name="tab_tts">Text to Voice</string>
+    <string name="tab_record">Record</string>
+    <string name="tab_import">Audio</string>
+    <string name="tab_tts">Text Voice</string>
+    <string name="tab_music_text">Music + Text</string>
 
     <string name="btn_start_record">Tap to Record</string>
     <string name="btn_stop_record">Stop Recording</string>
-    <string name="btn_play_audio">Play Voice</string>
+    <string name="btn_play_audio">Preview Video</string>
     <string name="btn_pause_audio">Pause</string>
     <string name="btn_rerecord">Re-record</string>
     <string name="mic_permission_needed">Microphone permission is needed to record your voice</string>
@@ -42,27 +43,44 @@
     <string name="audio_trimmed_note">Trimmed to 60s maximum duration</string>
     <string name="audio_decoding">Preparing audio waveform…</string>
 
-    <string name="tts_label">Type your speech (Bengali or English)</string>
-    <string name="tts_placeholder">Write what you want your photo to say (up to 1 minute)…</string>
+    <string name="tts_label">Type your speech (spoken aloud)</string>
+    <string name="tts_placeholder">Write what you want your photo to speak aloud (up to 1 minute)…</string>
     <string name="tts_lang_bn">Bengali Voice</string>
     <string name="tts_lang_en">English Voice</string>
     <string name="tts_speed">Speech Speed</string>
-    <string name="btn_generate_tts">Generate Voice Track</string>
-    <string name="tts_generating">Synthesizing natural voice…</string>
-    <string name="tts_error">Could not synthesize speech on this device</string>
+    <string name="btn_generate_tts">Generate Studio Voice</string>
+    <string name="tts_generating">Mastering studio voice…</string>
+    <string name="tts_error">Could not synthesize speech. Check device TTS language pack.</string>
+    <string name="tts_bn_missing_note">Device Bengali TTS pack missing — using fallback voice</string>
+    <string name="tts_script_smart_hint">Smart Script: Numbers (1., 2.) and cues like [Music] are never spoken aloud — music plays there automatically.</string>
+
+    <string name="voice_style_label">Voice Tone &amp; Style</string>
+    <string name="voice_style_female">Soft Female</string>
+    <string name="voice_style_male">Warm Male</string>
+    <string name="voice_style_story">Storyteller</string>
+    <string name="voice_style_energetic">Energetic</string>
+
+    <string name="music_text_label">Write text to display with music (no spoken voice)</string>
+    <string name="music_text_placeholder">Write quotes, lyrics, or lines to appear on your video while music plays…</string>
+    <string name="music_text_duration">Video Duration</string>
+    <string name="btn_apply_music_text">Prepare Music Video</string>
+    <string name="music_text_hint">Your photo animates smoothly with music and timed text — no voice reading your text.</string>
 
     <string name="step_style_title">3. Video Style &amp; Sync</string>
     <string name="ratio_portrait">9:16 Reels</string>
     <string name="ratio_square">1:1 Square</string>
     <string name="ratio_landscape">16:9 Wide</string>
     <string name="toggle_waveform">Voice Wave Bar</string>
-    <string name="toggle_head_motion">Natural Head &amp; Blink</string>
+    <string name="toggle_head_motion">Living Motion &amp; Blink</string>
     <string name="label_caption">On-screen Caption (Optional)</string>
     <string name="placeholder_caption">Add a title or subtitle overlay…</string>
     <string name="label_lip_strength">Lip Movement Intensity</string>
 
-    <string name="btn_preview_talking">Preview Talking Face</string>
-    <string name="btn_stop_preview">Stop Preview</string>
+    <string name="btn_preview_talking">Play Live Video Preview</string>
+    <string name="btn_stop_preview">Stop Video Preview</string>
+    <string name="stage_preview_chip">Play Video</string>
+    <string name="stage_stop_chip">Stop Video</string>
+    <string name="stage_live_badge">LIVE VIDEO</string>
     <string name="btn_export_mp4">Create Full HD 1080p Video</string>
     <string name="badge_full_hd">1080p Full HD</string>
     <string name="exporting_fmt">Rendering 1080p Full HD MP4… %1$d%%</string>
@@ -80,9 +98,11 @@
     <string name="font_bebas">Cinema Title</string>
     <string name="font_mono">Studio Mono</string>
 
-    <string name="music_section_title">Background Music (Optional)</string>
+    <string name="music_section_title">Background Music</string>
     <string name="music_none">No Music</string>
     <string name="music_lofi">Warm Lo-Fi</string>
+    <string name="music_piano">Emotional Piano</string>
+    <string name="music_acoustic">Chill Acoustic</string>
     <string name="music_ambient">Cinematic Pad</string>
     <string name="music_pick_file">Pick Song / Audio</string>
     <string name="music_volume_label">Music Volume</string>

@@ -12,6 +12,7 @@ import com.example.R
 import com.example.audio.AudioImportDecoder
 import com.example.audio.AudioMixer
 import com.example.audio.RecordingLiveState
+import com.example.audio.ScriptParser
 import com.example.audio.TtsVoiceGenerator
 import com.example.audio.VoiceRecorderManager
 import com.example.audio.WavAudioUtils
@@ -26,9 +27,11 @@ import com.example.model.FaceLandmarksNormalized
 import com.example.model.NormPoint
 import com.example.model.TimedCaptionSegment
 import com.example.model.TtsLanguageOption
+import com.example.model.TtsVoiceStyle
 import com.example.model.VideoAspectRatio
 import com.example.model.VoiceSourceMode
 import com.example.video.Mp4VideoExporter
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -58,15 +61,18 @@ data class StudioUiState(
     val isAudioPlaying: Boolean = false,
     val ttsText: String = "",
     val ttsLanguageOption: TtsLanguageOption = TtsLanguageOption.AUTO,
+    val ttsVoiceStyle: TtsVoiceStyle = TtsVoiceStyle.NATURAL_FEMALE,
     val ttsSpeechRate: Float = 1.0f,
     val syncTtsAsCaptions: Boolean = true,
+    val musicTextContent: String = "",
+    val musicTextDurationSec: Int = 15,
     val timedCaptions: List<TimedCaptionSegment> = emptyList(),
     val musicPreset: BackgroundMusicPreset = BackgroundMusicPreset.NONE,
     val customMusicWavFile: File? = null,
     val customMusicName: String = "",
     val musicVolume: Float = 0.28f,
     val aspectRatio: VideoAspectRatio = VideoAspectRatio.PORTRAIT_9_16,
-    val lipIntensity: Float = 1.0f,
+    val lipIntensity: Float = 1.15f,
     val enableHeadMotion: Boolean = true,
     val showWaveform: Boolean = true,
     val captionText: String = "",
@@ -77,7 +83,10 @@ data class StudioUiState(
     val exportProgress: Float = 0f,
     val exportedVideoId: Long? = null,
     val statusMessage: String? = null
-)
+) {
+    val shouldAnimateMouth: Boolean
+        get() = voiceMode != VoiceSourceMode.MUSIC_TEXT
+}
 
 class FaceVoiceViewModel(application: Application) : AndroidViewModel(application) {
 
@@ -134,7 +143,7 @@ class FaceVoiceViewModel(application: Application) : AndroidViewModel(applicatio
                         isDetectingFace = false
                     )
                 }
-            } catch (ce: kotlinx.coroutines.CancellationException) {
+            } catch (ce: CancellationException) {
                 throw ce
             } catch (_: Throwable) {
                 _uiState.update { it.copy(isDetectingFace = false) }
@@ -161,7 +170,7 @@ class FaceVoiceViewModel(application: Application) : AndroidViewModel(applicatio
                         isDetectingFace = false
                     )
                 }
-            } catch (ce: kotlinx.coroutines.CancellationException) {
+            } catch (ce: CancellationException) {
                 throw ce
             } catch (_: Throwable) {
                 _uiState.update { it.copy(isDetectingFace = false) }
@@ -214,7 +223,27 @@ class FaceVoiceViewModel(application: Application) : AndroidViewModel(applicatio
 
     fun selectVoiceMode(mode: VoiceSourceMode) {
         if (recordingState.value.isRecording) return
-        _uiState.update { it.copy(voiceMode = mode) }
+        stopPlayback()
+        _uiState.update { state ->
+            val nextPreset = if (mode == VoiceSourceMode.MUSIC_TEXT && state.musicPreset == BackgroundMusicPreset.NONE) {
+                BackgroundMusicPreset.PIANO_EMOTIONAL
+            } else {
+                state.musicPreset
+            }
+            val nextMusicText = if (mode == VoiceSourceMode.MUSIC_TEXT && state.musicTextContent.isBlank() && state.ttsText.isNotBlank()) {
+                state.ttsText
+            } else {
+                state.musicTextContent
+            }
+            state.copy(
+                voiceMode = mode,
+                musicPreset = nextPreset,
+                musicTextContent = nextMusicText
+            )
+        }
+        if (mode == VoiceSourceMode.MUSIC_TEXT) {
+            prepareMusicTextTrack()
+        }
     }
 
     fun startRecording() {
@@ -280,14 +309,19 @@ class FaceVoiceViewModel(application: Application) : AndroidViewModel(applicatio
         _uiState.update { it.copy(ttsLanguageOption = option) }
     }
 
+    fun updateTtsVoiceStyle(style: TtsVoiceStyle) {
+        _uiState.update { it.copy(ttsVoiceStyle = style) }
+    }
+
     fun updateTtsSpeechRate(rate: Float) {
         _uiState.update { it.copy(ttsSpeechRate = rate) }
     }
 
     fun updateSyncTtsAsCaptions(sync: Boolean) {
         _uiState.update { state ->
-            val segments = if (sync && state.ttsText.isNotBlank() && state.audioDurationMs > 0L) {
-                TtsVoiceGenerator.buildTimedCaptions(state.ttsText, state.audioDurationMs)
+            val cleanDisplay = ScriptParser.stripForDisplay(state.ttsText)
+            val segments = if (sync && cleanDisplay.isNotBlank() && state.audioDurationMs > 0L) {
+                TtsVoiceGenerator.buildTimedCaptions(cleanDisplay, state.audioDurationMs)
             } else {
                 emptyList()
             }
@@ -295,36 +329,50 @@ class FaceVoiceViewModel(application: Application) : AndroidViewModel(applicatio
         }
     }
 
-    fun generateTtsVoice(errorFallback: String) {
-        val text = _uiState.value.ttsText.trim()
+    fun generateTtsVoice(errorFallback: String, bnMissingMsg: String) {
+        val state = _uiState.value
+        val text = state.ttsText.trim()
         if (text.isEmpty()) return
         stopPlayback()
         viewModelScope.launch {
             _uiState.update { it.copy(isAudioBusy = true, wasAudioTrimmed = false) }
-            val result = TtsVoiceGenerator.synthesizeToWav(
+            val synthesis = TtsVoiceGenerator.synthesizeToWav(
                 context = appContext,
                 text = text,
-                languageOption = _uiState.value.ttsLanguageOption,
-                speechRate = _uiState.value.ttsSpeechRate
+                languageOption = state.ttsLanguageOption,
+                voiceStyle = state.ttsVoiceStyle,
+                speechRate = state.ttsSpeechRate
             )
-            if (result != null) {
+            if (synthesis != null) {
+                val result = synthesis.audio
                 val envelope = WavAudioUtils.analyzeWavEnvelope(result.wavFile, fps = 30)
                 val finalDur = envelope.durationMs.coerceAtLeast(result.durationMs)
+                val cleanDisplay = synthesis.cleanCaptionSummary.ifEmpty { ScriptParser.stripForDisplay(text) }
                 val segments = if (_uiState.value.syncTtsAsCaptions) {
-                    TtsVoiceGenerator.buildTimedCaptions(text, finalDur)
+                    synthesis.timedCaptions.ifEmpty {
+                        if (cleanDisplay.isNotEmpty()) TtsVoiceGenerator.buildTimedCaptions(cleanDisplay, finalDur) else emptyList()
+                    }
                 } else {
                     emptyList()
                 }
-                _uiState.update {
-                    it.copy(
+                _uiState.update { cur ->
+                    // If script contains [Music] / এখন মিউজিক cues and user had No Music selected, auto-enable music
+                    val nextMusicPreset = if (synthesis.hasMusicCue && cur.musicPreset == BackgroundMusicPreset.NONE) {
+                        synthesis.suggestedMusicPreset ?: BackgroundMusicPreset.PIANO_EMOTIONAL
+                    } else {
+                        cur.musicPreset
+                    }
+                    cur.copy(
                         wavFile = result.wavFile,
-                        audioDisplayName = text.take(24),
+                        audioDisplayName = cleanDisplay.ifEmpty { "Music Break" }.take(24),
                         audioDurationMs = finalDur,
                         audioEnvelope = envelope,
                         wasAudioTrimmed = result.wasTrimmed,
                         isAudioBusy = false,
+                        musicPreset = nextMusicPreset,
                         timedCaptions = segments,
-                        captionText = if (it.syncTtsAsCaptions) text.take(160) else it.captionText
+                        captionText = if (cur.syncTtsAsCaptions) cleanDisplay.take(160) else cur.captionText,
+                        statusMessage = if (synthesis.bengaliPackMissing) bnMissingMsg else cur.statusMessage
                     )
                 }
                 rebuildMixedAudio()
@@ -334,10 +382,94 @@ class FaceVoiceViewModel(application: Application) : AndroidViewModel(applicatio
         }
     }
 
+    fun updateMusicTextContent(text: String) {
+        _uiState.update { state ->
+            val clean = ScriptParser.stripForDisplay(text).ifEmpty { text.trim() }
+            val durMs = state.musicTextDurationSec * 1000L
+            val segments = if (clean.isNotEmpty() && durMs > 0L) {
+                TtsVoiceGenerator.buildTimedCaptions(clean, durMs)
+            } else {
+                emptyList()
+            }
+            state.copy(
+                musicTextContent = text,
+                captionText = clean.take(200),
+                timedCaptions = if (state.voiceMode == VoiceSourceMode.MUSIC_TEXT) segments else state.timedCaptions
+            )
+        }
+    }
+
+    fun updateMusicTextDurationSec(seconds: Int) {
+        _uiState.update { it.copy(musicTextDurationSec = seconds.coerceIn(5, 60)) }
+        if (_uiState.value.voiceMode == VoiceSourceMode.MUSIC_TEXT) {
+            prepareMusicTextTrack()
+        }
+    }
+
+    fun prepareMusicTextTrack() {
+        stopPlayback()
+        val state = _uiState.value
+        val parsed = ScriptParser.parse(state.musicTextContent)
+        val preset = if (state.musicPreset == BackgroundMusicPreset.NONE) {
+            parsed.suggestedPreset ?: BackgroundMusicPreset.PIANO_EMOTIONAL
+        } else {
+            state.musicPreset
+        }
+        val durationMs = state.musicTextDurationSec.coerceIn(5, 60) * 1000L
+        val rawCaption = state.musicTextContent.trim().ifEmpty { state.captionText.trim() }
+        val cleanText = ScriptParser.stripForDisplay(rawCaption).ifEmpty { rawCaption }
+
+        mixJob?.cancel()
+        mixJob = viewModelScope.launch {
+            _uiState.update {
+                it.copy(
+                    isMixingMusic = true,
+                    musicPreset = preset
+                )
+            }
+            val musicWav = AudioMixer.createMusicOnlyWav(
+                context = appContext,
+                musicPreset = preset,
+                customMusicWavFile = state.customMusicWavFile,
+                durationMs = durationMs,
+                musicVolume = state.musicVolume
+            )
+            val envelope = WavAudioUtils.analyzeWavEnvelope(musicWav, fps = 30)
+            val finalDur = envelope.durationMs.coerceAtLeast(durationMs)
+            val segments = if (cleanText.isNotEmpty()) {
+                TtsVoiceGenerator.buildTimedCaptions(cleanText, finalDur)
+            } else {
+                emptyList()
+            }
+            val label = when {
+                preset == BackgroundMusicPreset.CUSTOM_FILE && state.customMusicName.isNotBlank() -> state.customMusicName
+                cleanText.isNotEmpty() -> cleanText.take(24)
+                else -> preset.name
+            }
+            _uiState.update {
+                it.copy(
+                    wavFile = musicWav,
+                    mixedWavFile = musicWav,
+                    audioDisplayName = label,
+                    audioDurationMs = finalDur,
+                    audioEnvelope = envelope,
+                    wasAudioTrimmed = false,
+                    isMixingMusic = false,
+                    captionText = cleanText.take(200),
+                    timedCaptions = segments
+                )
+            }
+        }
+    }
+
     fun selectMusicPreset(preset: BackgroundMusicPreset) {
         stopPlayback()
         _uiState.update { it.copy(musicPreset = preset) }
-        rebuildMixedAudio()
+        if (_uiState.value.voiceMode == VoiceSourceMode.MUSIC_TEXT) {
+            prepareMusicTextTrack()
+        } else {
+            rebuildMixedAudio()
+        }
     }
 
     fun importCustomMusicUri(uri: Uri, displayName: String) {
@@ -354,7 +486,11 @@ class FaceVoiceViewModel(application: Application) : AndroidViewModel(applicatio
                         isMixingMusic = false
                     )
                 }
-                rebuildMixedAudio()
+                if (_uiState.value.voiceMode == VoiceSourceMode.MUSIC_TEXT) {
+                    prepareMusicTextTrack()
+                } else {
+                    rebuildMixedAudio()
+                }
             } else {
                 _uiState.update { it.copy(isMixingMusic = false, statusMessage = "Could not load music file") }
             }
@@ -363,7 +499,11 @@ class FaceVoiceViewModel(application: Application) : AndroidViewModel(applicatio
 
     fun setMusicVolume(volume: Float) {
         _uiState.update { it.copy(musicVolume = volume) }
-        rebuildMixedAudio()
+        if (_uiState.value.voiceMode == VoiceSourceMode.MUSIC_TEXT) {
+            prepareMusicTextTrack()
+        } else {
+            rebuildMixedAudio()
+        }
     }
 
     private fun rebuildMixedAudio() {
@@ -390,15 +530,12 @@ class FaceVoiceViewModel(application: Application) : AndroidViewModel(applicatio
     }
 
     fun toggleAudioOnlyPlayback() {
-        if (_uiState.value.isAudioPlaying) {
-            stopPlayback()
-        } else {
-            startPlayback(withFacePreview = false)
-        }
+        // Always animate the portrait live whenever previewing audio so the user sees video motion!
+        toggleTalkingPreview()
     }
 
     fun toggleTalkingPreview() {
-        if (_uiState.value.isPreviewPlaying) {
+        if (_uiState.value.isPreviewPlaying || _uiState.value.isAudioPlaying) {
             stopPlayback()
         } else {
             startPlayback(withFacePreview = true)
@@ -423,7 +560,7 @@ class FaceVoiceViewModel(application: Application) : AndroidViewModel(applicatio
             mediaPlayer = player
             _uiState.update {
                 it.copy(
-                    isAudioPlaying = !withFacePreview,
+                    isAudioPlaying = withFacePreview,
                     isPreviewPlaying = withFacePreview,
                     previewPositionMs = 0L
                 )
@@ -481,7 +618,7 @@ class FaceVoiceViewModel(application: Application) : AndroidViewModel(applicatio
         _uiState.update { state ->
             val segments = if (text.isBlank()) {
                 emptyList()
-            } else if (state.audioDurationMs > 0L && text.length > 36) {
+            } else if (state.audioDurationMs > 0L && (text.length > 36 || state.voiceMode == VoiceSourceMode.MUSIC_TEXT)) {
                 TtsVoiceGenerator.buildTimedCaptions(text, state.audioDurationMs)
             } else {
                 emptyList()
@@ -505,7 +642,9 @@ class FaceVoiceViewModel(application: Application) : AndroidViewModel(applicatio
         exportJob = viewModelScope.launch {
             _uiState.update { it.copy(isExporting = true, exportProgress = 0f, exportedVideoId = null) }
             runCatching {
-                val finalAudioWav = if (state.musicPreset != BackgroundMusicPreset.NONE) {
+                val finalAudioWav = if (state.voiceMode == VoiceSourceMode.MUSIC_TEXT) {
+                    state.mixedWavFile ?: voiceWav
+                } else if (state.musicPreset != BackgroundMusicPreset.NONE) {
                     AudioMixer.mixVoiceWithMusic(
                         context = appContext,
                         voiceWavFile = voiceWav,
@@ -530,6 +669,7 @@ class FaceVoiceViewModel(application: Application) : AndroidViewModel(applicatio
                     aspectRatio = state.aspectRatio,
                     lipIntensity = state.lipIntensity,
                     enableHeadMotion = state.enableHeadMotion,
+                    animateMouth = state.shouldAnimateMouth,
                     showWaveform = state.showWaveform,
                     captionText = state.captionText,
                     timedCaptions = state.timedCaptions,

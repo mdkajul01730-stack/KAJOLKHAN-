@@ -24,13 +24,14 @@
     <string name="empty_photo_desc">সামনে তাকানো পরিষ্কার ছবিতে ঠোঁটের নড়াচড়া সবচেয়ে বাস্তবসম্মত হয়</string>
 
     <string name="step_voice_title">২. ভয়েস যোগ করুন (সর্বোচ্চ ১ মিনিট)</string>
-    <string name="tab_record">ভয়েস রেকর্ড</string>
-    <string name="tab_import">অডিও ফাইল</string>
+    <string name="tab_record">রেকর্ড</string>
+    <string name="tab_import">অডিও</string>
     <string name="tab_tts">লিখে ভয়েস</string>
+    <string name="tab_music_text">মিউজিক+লেখা</string>
 
     <string name="btn_start_record">রেকর্ড শুরু করুন</string>
     <string name="btn_stop_record">রেকর্ড থামান</string>
-    <string name="btn_play_audio">ভয়েস শুনুন</string>
+    <string name="btn_play_audio">ভিডিও প্রিভিউ</string>
     <string name="btn_pause_audio">থামান</string>
     <string name="btn_rerecord">আবার রেকর্ড</string>
     <string name="mic_permission_needed">নিজের ভয়েস রেকর্ড করতে মাইক্রোফোন অনুমতি প্রয়োজন</string>
@@ -42,27 +43,44 @@
     <string name="audio_trimmed_note">৬০ সেকেন্ডের বেশি অংশ স্বয়ংক্রিয়ভাবে কাটা হয়েছে</string>
     <string name="audio_decoding">অডিও ওয়েভফর্ম তৈরি হচ্ছে…</string>
 
-    <string name="tts_label">আপনার কথা লিখুন (বাংলা বা ইংরেজি)</string>
-    <string name="tts_placeholder">আপনার ছবি কী বলবে তা এখানে লিখুন (১ মিনিট পর্যন্ত)…</string>
+    <string name="tts_label">যা বলবেন তা লিখুন (কণ্ঠে শোনাবে)</string>
+    <string name="tts_placeholder">আপনার ছবি কণ্ঠে কী বলবে তা লিখুন (১ মিনিট পর্যন্ত)…</string>
     <string name="tts_lang_bn">বাংলা কণ্ঠ</string>
     <string name="tts_lang_en">ইংরেজি কণ্ঠ</string>
     <string name="tts_speed">কথা বলার গতি</string>
-    <string name="btn_generate_tts">ভয়েস তৈরি করুন</string>
-    <string name="tts_generating">ভয়েস তৈরি হচ্ছে…</string>
+    <string name="btn_generate_tts">সুন্দর স্টুডিও ভয়েস তৈরি করুন</string>
+    <string name="tts_generating">স্টুডিও ভয়েস তৈরি হচ্ছে…</string>
     <string name="tts_error">এই ডিভাইসে টেক্সট-টু-ভয়েস তৈরি করা যায়নি</string>
+    <string name="tts_bn_missing_note">ফোনে বাংলা TTS ভয়েস ডাউনলোড নেই — বিকল্প কণ্ঠ ব্যবহার হয়েছে</string>
+    <string name="tts_script_smart_hint">স্মার্ট স্ক্রিপ্ট: ১., ২. বা "এখন মিউজিক" / [Music] লিখলে কণ্ঠ সেগুলো না পড়ে সেই জায়গায় মিউজিক বাজাবে।</string>
+
+    <string name="voice_style_label">কণ্ঠের ধরন (Voice Style)</string>
+    <string name="voice_style_female">মিষ্টি নারী</string>
+    <string name="voice_style_male">গভীর পুরুষ</string>
+    <string name="voice_style_story">গল্পকার</string>
+    <string name="voice_style_energetic">প্রাণবন্ত</string>
+
+    <string name="music_text_label">লেখা দিন (কণ্ঠ ছাড়া শুধু মিউজিক বাজবে)</string>
+    <string name="music_text_placeholder">এখানে লেখা, উক্তি বা গানের লাইন লিখুন — লেখাগুলো শুধু পর্দায় দেখাবে আর মিউজিক বাজবে…</string>
+    <string name="music_text_duration">ভিডিওর দৈর্ঘ্য</string>
+    <string name="btn_apply_music_text">মিউজিক ভিডিও প্রস্তুত করুন</string>
+    <string name="music_text_hint">কোনো কণ্ঠ আপনার লেখা পড়বে না — শুধু ছবির নড়াচড়া, লেখা ও ব্যাকগ্রাউন্ড মিউজিক দিয়ে ভিডিও তৈরি হবে।</string>
 
     <string name="step_style_title">৩. ভিডিও স্টাইল ও সিঙ্ক</string>
     <string name="ratio_portrait">৯:১৬ রিলস</string>
     <string name="ratio_square">১:১ স্কয়ার</string>
     <string name="ratio_landscape">১৬:৯ ওয়াইড</string>
     <string name="toggle_waveform">ভয়েস ওয়েভ বার</string>
-    <string name="toggle_head_motion">স্বাভাবিক মাথা ও চোখের পলক</string>
+    <string name="toggle_head_motion">জীবন্ত নড়াচড়া ও চোখের পলক</string>
     <string name="label_caption">ভিডিওতে লেখা / ক্যাপশন (ঐচ্ছিক)</string>
     <string name="placeholder_caption">ভিডিওর নিচে দেখানোর জন্য ক্যাপশন লিখুন…</string>
     <string name="label_lip_strength">ঠোঁট নড়াচড়ার মাত্রা</string>
 
-    <string name="btn_preview_talking">লাইভ কথা বলা দেখুন</string>
+    <string name="btn_preview_talking">ছবির লাইভ ভিডিও দেখুন</string>
     <string name="btn_stop_preview">প্রিভিউ থামান</string>
+    <string name="stage_preview_chip">ভিডিও চালান</string>
+    <string name="stage_stop_chip">থামান</string>
+    <string name="stage_live_badge">লাইভ ভিডিও</string>
     <string name="btn_export_mp4">ফুল HD (1080p) ভিডিও বানান</string>
     <string name="badge_full_hd">1080p ফুল HD</string>
     <string name="exporting_fmt">1080p ফুল HD ভিডিও তৈরি হচ্ছে… %1$d%%</string>
@@ -80,9 +98,11 @@
     <string name="font_bebas">সিনেমা টাইটেল</string>
     <string name="font_mono">স্টুডিও মনো</string>
 
-    <string name="music_section_title">আলাদা ব্যাকগ্রাউন্ড মিউজিক (ঐচ্ছিক)</string>
+    <string name="music_section_title">ব্যাকগ্রাউন্ড মিউজিক</string>
     <string name="music_none">মিউজিক নেই</string>
     <string name="music_lofi">সফট লো-ফাই</string>
+    <string name="music_piano">ইমোশনাল পিয়ানো</string>
+    <string name="music_acoustic">অ্যাকোস্টিক চিল</string>
     <string name="music_ambient">সিনেম্যাটিক প্যাড</string>
     <string name="music_pick_file">ফোন থেকে মিউজিক</string>
     <string name="music_volume_label">মিউজিকের ভলিউম</string>

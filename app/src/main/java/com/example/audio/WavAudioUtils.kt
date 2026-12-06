@@ -145,27 +145,32 @@ object WavAudioUtils {
             if (rms > maxRms) maxRms = rms
         }
 
-        // Normalize with soft noise gate and asymmetric attack/release smoothing
+        // Use 92nd percentile RMS so single mic clicks never flatten normal speech lip movement
+        val sortedRms = rawRms.sortedArray()
+        val refIdx = ((sortedRms.size - 1) * 0.92f).toInt().coerceIn(0, sortedRms.lastIndex)
+        val referenceRms = max(sortedRms[refIdx], maxRms * 0.45f)
+
         val openness = FloatArray(frameCount)
         val widthMod = FloatArray(frameCount)
-        val normScale = 1f / max(maxRms * 0.82f, 0.04f)
+        val normScale = 1f / max(referenceRms * 0.85f, 0.032f)
         var prevOpen = 0f
         var prevWidth = 0f
 
         for (f in 0 until frameCount) {
-            val normalized = (rawRms[f] * normScale).coerceIn(0f, 1f)
-            val gated = if (normalized < 0.075f) 0f else ((normalized - 0.075f) / 0.925f)
+            val normalized = (rawRms[f] * normScale).coerceIn(0f, 1.15f)
+            val gated = if (normalized < 0.06f) 0f else ((normalized - 0.06f) / 0.94f).coerceIn(0f, 1f)
+            val expressive = kotlin.math.sqrt(gated.toDouble()).toFloat() * 0.55f + gated * 0.45f
             // Fast attack, smooth natural release
-            val smoothed = if (gated > prevOpen) {
-                prevOpen * 0.35f + gated * 0.65f
+            val smoothed = if (expressive > prevOpen) {
+                prevOpen * 0.28f + expressive * 0.72f
             } else {
-                prevOpen * 0.68f + gated * 0.32f
+                prevOpen * 0.62f + expressive * 0.38f
             }
             openness[f] = smoothed.coerceIn(0f, 1f)
             prevOpen = openness[f]
 
-            val targetWidth = ((rawZcr[f] - 0.10f) * 3.5f).coerceIn(-0.4f, 0.8f) * smoothed
-            prevWidth = prevWidth * 0.6f + targetWidth * 0.4f
+            val targetWidth = ((rawZcr[f] - 0.09f) * 3.8f).coerceIn(-0.45f, 0.85f) * smoothed
+            prevWidth = prevWidth * 0.55f + targetWidth * 0.45f
             widthMod[f] = prevWidth
         }
 

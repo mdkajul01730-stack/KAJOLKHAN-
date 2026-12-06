@@ -30,6 +30,8 @@ import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Face
 import androidx.compose.material.icons.filled.PhotoLibrary
+import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.Stop
 import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
@@ -94,10 +96,13 @@ fun PortraitStageCard(
     audioEnvelope: AudioEnvelope?,
     lipIntensity: Float,
     enableHeadMotion: Boolean,
+    animateMouth: Boolean,
     showWaveform: Boolean,
     captionText: String,
     timedCaptions: List<TimedCaptionSegment>,
     captionFontStyle: CaptionFontStyle,
+    canPreview: Boolean,
+    onTogglePreview: () -> Unit,
     onPickPhoto: () -> Unit,
     onTakeSelfie: () -> Unit,
     onUseDemoPhoto: () -> Unit,
@@ -176,7 +181,11 @@ fun PortraitStageCard(
                     .aspectRatio(stageRatio)
                     .clip(RoundedCornerShape(18.dp))
                     .background(StudioSurfaceElevated)
-                    .border(1.dp, StudioSurfaceBorder, RoundedCornerShape(18.dp)),
+                    .border(
+                        width = if (isPreviewPlaying) 2.dp else 1.dp,
+                        color = if (isPreviewPlaying) StudioCoral else StudioSurfaceBorder,
+                        shape = RoundedCornerShape(18.dp)
+                    ),
                 contentAlignment = Alignment.Center
             ) {
                 if (photoBitmap == null) {
@@ -190,6 +199,7 @@ fun PortraitStageCard(
                         audioEnvelope = audioEnvelope,
                         lipIntensity = lipIntensity,
                         enableHeadMotion = enableHeadMotion,
+                        animateMouth = animateMouth,
                         showWaveform = showWaveform,
                         captionText = captionText,
                         timedCaptions = timedCaptions,
@@ -204,6 +214,58 @@ fun PortraitStageCard(
                         onDragLeftEye = onDragLeftEye,
                         onDragRightEye = onDragRightEye
                     )
+                }
+
+                if (isPreviewPlaying) {
+                    Surface(
+                        color = StudioCoral.copy(alpha = 0.92f),
+                        shape = RoundedCornerShape(50),
+                        modifier = Modifier
+                            .align(Alignment.TopStart)
+                            .padding(12.dp)
+                    ) {
+                        Text(
+                            text = stringResource(R.string.stage_live_badge),
+                            style = MaterialTheme.typography.labelMedium,
+                            color = Color.White,
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                        )
+                    }
+                }
+
+                if (photoBitmap != null && canPreview && !isAdjustingLandmarks) {
+                    Surface(
+                        onClick = onTogglePreview,
+                        shape = RoundedCornerShape(50),
+                        color = if (isPreviewPlaying) StudioAmber else StudioCoral,
+                        shadowElevation = 6.dp,
+                        modifier = Modifier
+                            .align(Alignment.BottomEnd)
+                            .padding(12.dp)
+                            .testTag("stage_preview_button")
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 9.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Icon(
+                                imageVector = if (isPreviewPlaying) Icons.Default.Stop else Icons.Default.PlayArrow,
+                                contentDescription = null,
+                                tint = if (isPreviewPlaying) Color.Black else Color.White,
+                                modifier = Modifier.size(18.dp)
+                            )
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text(
+                                text = if (isPreviewPlaying) {
+                                    stringResource(R.string.stage_stop_chip)
+                                } else {
+                                    stringResource(R.string.stage_preview_chip)
+                                },
+                                style = MaterialTheme.typography.labelLarge,
+                                color = if (isPreviewPlaying) Color.Black else Color.White
+                            )
+                        }
+                    }
                 }
 
                 if (isDetectingFace) {
@@ -505,6 +567,7 @@ private fun LiveTalkingPreviewCanvas(
     audioEnvelope: AudioEnvelope,
     lipIntensity: Float,
     enableHeadMotion: Boolean,
+    animateMouth: Boolean,
     showWaveform: Boolean,
     captionText: String,
     timedCaptions: List<TimedCaptionSegment>,
@@ -559,6 +622,7 @@ private fun LiveTalkingPreviewCanvas(
         widthMod = widthVal,
         lipIntensity = lipIntensity,
         enableHeadMotion = enableHeadMotion,
+        animateMouth = animateMouth,
         showWaveform = showWaveform,
         captionText = captionText,
         timedCaptions = timedCaptions,

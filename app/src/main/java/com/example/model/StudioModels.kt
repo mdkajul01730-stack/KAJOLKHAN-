@@ -40,13 +40,26 @@ enum class VideoAspectRatio(
 enum class VoiceSourceMode {
     RECORD,
     IMPORT,
-    TTS
+    TTS,
+    MUSIC_TEXT
 }
 
 enum class TtsLanguageOption {
     AUTO,
     BENGALI,
     ENGLISH
+}
+
+enum class TtsVoiceStyle(
+    @StringRes val labelResId: Int,
+    val basePitch: Float,
+    val rateMultiplier: Float,
+    val preferFemale: Boolean?
+) {
+    NATURAL_FEMALE(R.string.voice_style_female, 1.08f, 0.98f, true),
+    NATURAL_MALE(R.string.voice_style_male, 0.88f, 0.96f, false),
+    STORYTELLER(R.string.voice_style_story, 0.94f, 0.90f, null),
+    ENERGETIC(R.string.voice_style_energetic, 1.04f, 1.06f, null)
 }
 
 enum class CaptionFontStyle(
@@ -65,6 +78,8 @@ enum class BackgroundMusicPreset(
 ) {
     NONE(R.string.music_none),
     LOFI_WARM(R.string.music_lofi),
+    PIANO_EMOTIONAL(R.string.music_piano),
+    ACOUSTIC_CHILL(R.string.music_acoustic),
     AMBIENT_PAD(R.string.music_ambient),
     CUSTOM_FILE(R.string.music_pick_file)
 }

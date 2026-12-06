@@ -31,8 +31,8 @@ class FaceAnimatorRenderer(
     val height: Int
 ) {
     companion object {
-        private const val MESH_COLS = 28
-        private const val MESH_ROWS = 28
+        private const val MESH_COLS = 32
+        private const val MESH_ROWS = 32
     }
 
     val preparedBitmap: Bitmap
@@ -43,6 +43,8 @@ class FaceAnimatorRenderer(
     private val mappedMouthRight: NormPoint
     private val mappedMouthCenter: NormPoint
     private val mappedMouthBottom: NormPoint
+    private val mappedFaceCenterY: Float
+    private val mappedFaceHeight: Float
     private val eyelidColor: Int
 
     private val baseVerts = FloatArray((MESH_COLS + 1) * (MESH_ROWS + 1) * 2)
@@ -56,15 +58,16 @@ class FaceAnimatorRenderer(
         style = Paint.Style.STROKE
         strokeCap = Paint.Cap.ROUND
     }
+    private val vignettePaint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val scrimPaint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val wavePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.FILL
     }
     private val captionBgPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = Color.argb(185, 11, 13, 20)
+        color = Color.argb(196, 10, 12, 20)
     }
     private val captionBorderPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = Color.argb(95, 255, 183, 77)
+        color = Color.argb(120, 255, 183, 77)
         style = Paint.Style.STROKE
         strokeWidth = 2.5f
     }
@@ -85,7 +88,7 @@ class FaceAnimatorRenderer(
         val targetCenterX = landmarks.faceCenterX * scaledW
         val targetCenterY = landmarks.faceCenterY * scaledH
         val idealDx = (width * 0.5f) - targetCenterX
-        val idealDy = (height * 0.44f) - targetCenterY
+        val idealDy = (height * 0.43f) - targetCenterY
 
         val minDx = width - scaledW
         val minDy = height - scaledH
@@ -112,6 +115,8 @@ class FaceAnimatorRenderer(
         mappedMouthRight = mapPt(landmarks.mouthRight)
         mappedMouthCenter = mapPt(landmarks.mouthCenter)
         mappedMouthBottom = mapPt(landmarks.mouthBottom)
+        mappedFaceCenterY = ((dy + landmarks.faceCenterY * scaledH) / height.toFloat()).coerceIn(0.15f, 0.85f)
+        mappedFaceHeight = ((landmarks.faceHeight * scaledH) / height.toFloat()).coerceIn(0.20f, 0.90f)
         eyelidColor = landmarks.eyelidColorArgb
 
         var idx = 0
@@ -132,26 +137,37 @@ class FaceAnimatorRenderer(
         widthMod: Float,
         lipIntensity: Float,
         enableHeadMotion: Boolean,
+        animateMouth: Boolean = true,
         showWaveform: Boolean,
         captionText: String,
         timedCaptions: List<TimedCaptionSegment>,
         captionTypeface: Typeface?,
         waveformBars: List<Float>
     ) {
-        canvas.drawColor(Color.rgb(11, 13, 20))
+        canvas.drawColor(Color.rgb(10, 12, 19))
 
-        val effectiveOpen = (openness * lipIntensity).coerceIn(0f, 1.25f)
+        val rawEnergy = openness.coerceIn(0f, 1.2f)
+        val effectiveOpen = if (animateMouth) (rawEnergy * lipIntensity).coerceIn(0f, 1.35f) else 0f
         val mouthCx = mappedMouthCenter.x * width
         val mouthCy = mappedMouthCenter.y * height
-        val mouthHalfW = max(24f, abs(mappedMouthRight.x - mappedMouthLeft.x) * width * 0.56f)
+        val mouthHalfW = max(28f, abs(mappedMouthRight.x - mappedMouthLeft.x) * width * 0.58f)
         val noseY = mappedNose.y * height
 
-        val maxDropPx = max(14f, mouthHalfW * 0.44f)
+        val maxDropPx = max(24f, mouthHalfW * 0.72f)
         val dropAmount = effectiveOpen * maxDropPx
 
-        val influenceRx = mouthHalfW * 1.95f
-        val influenceRyDown = mouthHalfW * 2.15f
-        val influenceRyUp = max(12f, (mouthCy - noseY) * 0.72f)
+        val influenceRx = mouthHalfW * 2.35f
+        val influenceRyDown = mouthHalfW * 2.70f
+        val influenceRyUp = max(16f, (mouthCy - noseY) * 0.82f)
+
+        val leftEyeX = mappedLeftEye.x * width
+        val rightEyeX = mappedRightEye.x * width
+        val browY = min(mappedLeftEye.y, mappedRightEye.y) * height - mouthHalfW * 0.45f
+        val eyeSpan = max(40f, abs(rightEyeX - leftEyeX))
+        val browLift = if (animateMouth) (effectiveOpen * mouthHalfW * 0.14f) else (sin(timeSec * 1.4f) * 3f)
+
+        val breathPhase = sin(timeSec * 1.65f)
+        val shoulderTopY = (mappedFaceCenterY + mappedFaceHeight * 0.36f) * height
 
         var i = 0
         while (i < baseVerts.size) {
@@ -161,21 +177,44 @@ class FaceAnimatorRenderer(
             var vx = bx
             var vy = by
 
-            val dxMouth = bx - mouthCx
-            val dyMouth = by - mouthCy
-            val nx = dxMouth / influenceRx
-            val ny = if (dyMouth >= 0f) dyMouth / influenceRyDown else dyMouth / influenceRyUp
-            val dist = hypot(nx, ny)
+            // 1. Jaw, lips & cheek articulation when speaking
+            if (animateMouth && dropAmount > 0.25f) {
+                val dxMouth = bx - mouthCx
+                val dyMouth = by - mouthCy
+                val nx = dxMouth / influenceRx
+                val ny = if (dyMouth >= 0f) dyMouth / influenceRyDown else dyMouth / influenceRyUp
+                val dist = hypot(nx, ny)
 
-            if (dist < 1f && dropAmount > 0.25f) {
-                val weight = 0.5f * (1f + cos(dist * PI.toFloat()))
-                if (dyMouth >= -mouthHalfW * 0.10f) {
-                    vy += dropAmount * weight
-                } else {
-                    vy -= dropAmount * 0.16f * weight
+                if (dist < 1f) {
+                    val weight = 0.5f * (1f + cos(dist * PI.toFloat()))
+                    if (dyMouth >= -mouthHalfW * 0.12f) {
+                        vy += dropAmount * weight
+                    } else {
+                        vy -= dropAmount * 0.18f * weight
+                    }
+                    // Subtle cheek expansion & lip width modulation
+                    val horizWeight = weight * (1f - abs(nx).coerceIn(0f, 1f))
+                    vx += (nx * mouthHalfW * 0.16f) * widthMod * horizWeight
                 }
-                val horizWeight = weight * (1f - abs(nx).coerceIn(0f, 1f))
-                vx += (nx * mouthHalfW * 0.10f) * widthMod * horizWeight
+            }
+
+            // 2. Subtle eyebrow lift & micro-expression for lifelike face animation
+            if (enableHeadMotion) {
+                val browCx = (leftEyeX + rightEyeX) * 0.5f
+                val dBrowX = (bx - browCx) / (eyeSpan * 1.15f)
+                val dBrowY = (by - browY) / (eyeSpan * 0.55f)
+                val dBrow = hypot(dBrowX, dBrowY)
+                if (dBrow < 1f) {
+                    val w = 0.5f * (1f + cos(dBrow * PI.toFloat()))
+                    vy -= browLift * w
+                }
+
+                // 3. Natural breathing expansion in shoulders/chest
+                if (by > shoulderTopY) {
+                    val bodyWeight = ((by - shoulderTopY) / (height - shoulderTopY).coerceAtLeast(1f)).coerceIn(0f, 1f)
+                    vy -= breathPhase * (height * 0.0085f) * bodyWeight
+                    vx += ((bx - width * 0.5f) / width) * breathPhase * (width * 0.012f) * bodyWeight
+                }
             }
 
             animVerts[i] = vx
@@ -185,14 +224,20 @@ class FaceAnimatorRenderer(
 
         canvas.save()
         if (enableHeadMotion) {
-            val swayDeg = sin(timeSec * 1.15f) * 0.85f + sin(timeSec * 2.4f) * 0.35f * effectiveOpen.coerceAtMost(1f)
-            val bobY = sin(timeSec * 1.6f) * (height * 0.003f) - effectiveOpen * (height * 0.0035f)
-            val scale = 1.022f + sin(timeSec * 1.1f) * 0.004f
+            val speakAccent = if (animateMouth) effectiveOpen.coerceAtMost(1f) else (rawEnergy * 0.65f)
+            val swayDeg = sin(timeSec * 0.92f) * 2.15f + sin(timeSec * 2.2f) * 0.55f * speakAccent
+            val panX = sin(timeSec * 0.62f) * (width * 0.016f)
+            val bobY = sin(timeSec * 1.45f) * (height * 0.0085f) - speakAccent * (height * 0.0065f)
+            val kenBurnsScale = 1.052f + sin(timeSec * 0.55f) * 0.026f + speakAccent * 0.008f
             val pivotX = width * 0.5f
-            val pivotY = height * 0.78f
-            canvas.translate(0f, bobY)
+            val pivotY = height * 0.72f
+            canvas.translate(panX, bobY)
             canvas.rotate(swayDeg, pivotX, pivotY)
-            canvas.scale(scale, scale, pivotX, pivotY)
+            canvas.scale(kenBurnsScale, kenBurnsScale, pivotX, pivotY)
+        } else {
+            // Even when head motion toggle is off, keep subtle cinematic 2% breathing so video feels alive
+            val gentleScale = 1.018f + sin(timeSec * 0.7f) * 0.010f
+            canvas.scale(gentleScale, gentleScale, width * 0.5f, height * 0.5f)
         }
 
         canvas.drawBitmapMesh(
@@ -206,52 +251,52 @@ class FaceAnimatorRenderer(
             bitmapPaint
         )
 
-        if (dropAmount > 2.2f) {
-            val openH = (dropAmount * 0.62f).coerceAtLeast(3f)
-            val openW = mouthHalfW * (0.76f + widthMod * 0.08f)
+        if (animateMouth && dropAmount > 2.0f) {
+            val openH = (dropAmount * 0.64f).coerceAtLeast(3.5f)
+            val openW = mouthHalfW * (0.78f + widthMod * 0.10f)
             val cavityCy = mouthCy + dropAmount * 0.30f
 
             val cavityPath = Path().apply {
-                moveTo(mouthCx - openW, cavityCy - openH * 0.12f)
-                quadTo(mouthCx, cavityCy - openH * 0.62f, mouthCx + openW, cavityCy - openH * 0.12f)
-                quadTo(mouthCx, cavityCy + openH * 1.05f, mouthCx - openW, cavityCy - openH * 0.12f)
+                moveTo(mouthCx - openW, cavityCy - openH * 0.14f)
+                quadTo(mouthCx, cavityCy - openH * 0.64f, mouthCx + openW, cavityCy - openH * 0.14f)
+                quadTo(mouthCx, cavityCy + openH * 1.08f, mouthCx - openW, cavityCy - openH * 0.14f)
                 close()
             }
 
             oralPaint.shader = RadialGradient(
                 mouthCx,
                 cavityCy,
-                max(openW, openH * 1.2f),
+                max(openW, openH * 1.25f),
                 intArrayOf(
-                    Color.argb(235, 28, 10, 14),
-                    Color.argb(200, 62, 24, 28),
+                    Color.argb(242, 24, 8, 12),
+                    Color.argb(210, 58, 22, 26),
                     Color.argb(0, 90, 42, 44)
                 ),
-                floatArrayOf(0f, 0.72f, 1f),
+                floatArrayOf(0f, 0.74f, 1f),
                 Shader.TileMode.CLAMP
             )
             canvas.save()
             canvas.clipPath(cavityPath)
             canvas.drawOval(
                 mouthCx - openW,
-                cavityCy - openH * 0.75f,
+                cavityCy - openH * 0.78f,
                 mouthCx + openW,
-                cavityCy + openH * 1.05f,
+                cavityCy + openH * 1.08f,
                 oralPaint
             )
 
-            if (dropAmount > 5.5f) {
+            if (dropAmount > 5.0f) {
                 teethPaint.color = Color.argb(
-                    ((effectiveOpen.coerceAtMost(1f) * 115).toInt()).coerceIn(0, 115),
-                    236,
-                    228,
-                    220
+                    ((effectiveOpen.coerceAtMost(1f) * 135).toInt()).coerceIn(0, 135),
+                    240,
+                    232,
+                    224
                 )
                 canvas.drawOval(
-                    mouthCx - openW * 0.56f,
+                    mouthCx - openW * 0.58f,
                     cavityCy - openH * 0.68f,
-                    mouthCx + openW * 0.56f,
-                    cavityCy - openH * 0.06f,
+                    mouthCx + openW * 0.58f,
+                    cavityCy - openH * 0.04f,
                     teethPaint
                 )
             }
@@ -259,22 +304,36 @@ class FaceAnimatorRenderer(
         }
 
         if (enableHeadMotion) {
-            val blinkPhase = timeSec % 3.8f
+            val blinkPhase = timeSec % 3.4f
             val blinkAmount = when {
-                blinkPhase in 2.60f..2.68f -> (blinkPhase - 2.60f) / 0.08f
-                blinkPhase in 2.68f..2.77f -> 1f - ((blinkPhase - 2.68f) / 0.09f)
+                blinkPhase in 2.25f..2.33f -> (blinkPhase - 2.25f) / 0.08f
+                blinkPhase in 2.33f..2.42f -> 1f - ((blinkPhase - 2.33f) / 0.09f)
+                blinkPhase in 2.52f..2.59f -> (blinkPhase - 2.52f) / 0.07f
+                blinkPhase in 2.59f..2.67f -> 1f - ((blinkPhase - 2.59f) / 0.08f)
                 else -> 0f
             }.coerceIn(0f, 1f)
 
             if (blinkAmount > 0.05f) {
-                val eyeRadiusX = max(14f, abs(mappedRightEye.x - mappedLeftEye.x) * width * 0.16f)
-                val eyeRadiusY = eyeRadiusX * 0.52f
+                val eyeRadiusX = max(14f, abs(mappedRightEye.x - mappedLeftEye.x) * width * 0.165f)
+                val eyeRadiusY = eyeRadiusX * 0.54f
                 drawEyeBlink(canvas, mappedLeftEye.x * width, mappedLeftEye.y * height, eyeRadiusX, eyeRadiusY, blinkAmount)
                 drawEyeBlink(canvas, mappedRightEye.x * width, mappedRightEye.y * height, eyeRadiusX, eyeRadiusY, blinkAmount)
             }
         }
 
         canvas.restore()
+
+        // Subtle reactive studio vignette so the frame feels polished and cinematic
+        val pulseAlpha = (72 + (rawEnergy.coerceAtMost(1f) * 38)).toInt().coerceIn(50, 125)
+        vignettePaint.shader = RadialGradient(
+            width * 0.5f,
+            height * 0.44f,
+            max(width, height) * 0.72f,
+            intArrayOf(Color.TRANSPARENT, Color.argb(pulseAlpha, 8, 10, 18)),
+            floatArrayOf(0.55f, 1f),
+            Shader.TileMode.CLAMP
+        )
+        canvas.drawRect(0f, 0f, width.toFloat(), height.toFloat(), vignettePaint)
 
         val timeMs = (timeSec * 1000f).toLong()
         val activeSubtitle = if (timedCaptions.isNotEmpty()) {
@@ -285,18 +344,18 @@ class FaceAnimatorRenderer(
         }
 
         if (showWaveform || activeSubtitle.isNotBlank()) {
-            val scrimTop = height * 0.70f
+            val scrimTop = height * 0.68f
             scrimPaint.shader = LinearGradient(
                 0f, scrimTop, 0f, height.toFloat(),
                 Color.TRANSPARENT,
-                Color.argb(200, 8, 10, 18),
+                Color.argb(208, 8, 10, 18),
                 Shader.TileMode.CLAMP
             )
             canvas.drawRect(0f, scrimTop, width.toFloat(), height.toFloat(), scrimPaint)
         }
 
         if (showWaveform && waveformBars.isNotEmpty()) {
-            drawStudioWaveform(canvas, timeSec, effectiveOpen, waveformBars)
+            drawStudioWaveform(canvas, timeSec, rawEnergy, waveformBars)
         }
 
         if (activeSubtitle.isNotBlank()) {
@@ -317,18 +376,18 @@ class FaceAnimatorRenderer(
         ry: Float,
         amount: Float
     ) {
-        val alpha = (235 * amount).toInt().coerceIn(0, 235)
+        val alpha = (238 * amount).toInt().coerceIn(0, 238)
         eyelidPaint.color = Color.argb(
             alpha,
             Color.red(eyelidColor),
             Color.green(eyelidColor),
             Color.blue(eyelidColor)
         )
-        val topY = cy - ry * 1.1f
-        val lidBottomY = cy - ry * 0.8f + (ry * 1.85f * amount)
-        canvas.drawOval(cx - rx * 1.05f, topY, cx + rx * 1.05f, lidBottomY, eyelidPaint)
+        val topY = cy - ry * 1.12f
+        val lidBottomY = cy - ry * 0.8f + (ry * 1.88f * amount)
+        canvas.drawOval(cx - rx * 1.06f, topY, cx + rx * 1.06f, lidBottomY, eyelidPaint)
 
-        lashPaint.color = Color.argb((190 * amount).toInt(), 28, 22, 24)
+        lashPaint.color = Color.argb((195 * amount).toInt(), 28, 22, 24)
         lashPaint.strokeWidth = max(2f, ry * 0.16f)
         val lashPath = Path().apply {
             moveTo(cx - rx, cy + ry * 0.08f * amount)
@@ -378,10 +437,10 @@ class FaceAnimatorRenderer(
         if (clean.isEmpty()) return
 
         captionTextPaint.typeface = captionTypeface ?: Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD)
-        captionTextPaint.textSize = (width * 0.038f).coerceIn(22f, 52f)
-        captionTextPaint.setShadowLayer(4f, 0f, 2f, Color.argb(180, 0, 0, 0))
+        captionTextPaint.textSize = (width * 0.040f).coerceIn(22f, 54f)
+        captionTextPaint.setShadowLayer(4f, 0f, 2f, Color.argb(185, 0, 0, 0))
 
-        val maxTextW = (width * 0.80f).toInt().coerceAtLeast(180)
+        val maxTextW = (width * 0.82f).toInt().coerceAtLeast(180)
         val layout = StaticLayout.Builder.obtain(clean, 0, clean.length, captionTextPaint, maxTextW)
             .setAlignment(Layout.Alignment.ALIGN_CENTER)
             .setMaxLines(3)

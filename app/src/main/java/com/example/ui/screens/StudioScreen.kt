@@ -36,6 +36,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -99,8 +100,17 @@ fun StudioScreen(
     }
 
     val ttsErrorText = stringResource(R.string.tts_error)
+    val ttsBnMissingText = stringResource(R.string.tts_bn_missing_note)
     val defaultVideoTitle = stringResource(R.string.video_title_default)
     val exportSuccessText = stringResource(R.string.export_success)
+
+    val canPreviewAndExport = uiState.photoBitmap != null &&
+        uiState.wavFile != null &&
+        uiState.audioEnvelope != null &&
+        uiState.audioDurationMs > 0L &&
+        !recordingState.isRecording &&
+        !uiState.isAudioBusy &&
+        !uiState.isMixingMusic
 
     Box(
         modifier = modifier.fillMaxSize(),
@@ -109,7 +119,8 @@ fun StudioScreen(
         LazyColumn(
             modifier = Modifier
                 .widthIn(max = 640.dp)
-                .fillMaxSize(),
+                .fillMaxSize()
+                .testTag("studio_lazy_list"),
             contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 28.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
@@ -129,10 +140,13 @@ fun StudioScreen(
                     audioEnvelope = uiState.audioEnvelope,
                     lipIntensity = uiState.lipIntensity,
                     enableHeadMotion = uiState.enableHeadMotion,
+                    animateMouth = uiState.shouldAnimateMouth,
                     showWaveform = uiState.showWaveform,
                     captionText = uiState.captionText,
                     timedCaptions = uiState.timedCaptions,
                     captionFontStyle = uiState.captionFontStyle,
+                    canPreview = canPreviewAndExport,
+                    onTogglePreview = { viewModel.toggleTalkingPreview() },
                     onPickPhoto = {
                         photoPickerLauncher.launch(
                             PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
@@ -170,8 +184,11 @@ fun StudioScreen(
                     isAudioPlaying = uiState.isAudioPlaying,
                     ttsText = uiState.ttsText,
                     ttsLanguageOption = uiState.ttsLanguageOption,
+                    ttsVoiceStyle = uiState.ttsVoiceStyle,
                     ttsSpeechRate = uiState.ttsSpeechRate,
                     syncTtsAsCaptions = uiState.syncTtsAsCaptions,
+                    musicTextContent = uiState.musicTextContent,
+                    musicTextDurationSec = uiState.musicTextDurationSec,
                     musicPreset = uiState.musicPreset,
                     customMusicName = uiState.customMusicName,
                     musicVolume = uiState.musicVolume,
@@ -181,9 +198,13 @@ fun StudioScreen(
                     onImportAudioClick = { audioPickerLauncher.launch(arrayOf("audio/*")) },
                     onTtsTextChange = { viewModel.updateTtsText(it) },
                     onTtsLanguageChange = { viewModel.updateTtsLanguageOption(it) },
+                    onTtsVoiceStyleChange = { viewModel.updateTtsVoiceStyle(it) },
                     onTtsSpeechRateChange = { viewModel.updateTtsSpeechRate(it) },
                     onSyncTtsCaptionsChange = { viewModel.updateSyncTtsAsCaptions(it) },
-                    onGenerateTts = { viewModel.generateTtsVoice(ttsErrorText) },
+                    onGenerateTts = { viewModel.generateTtsVoice(ttsErrorText, ttsBnMissingText) },
+                    onMusicTextChange = { viewModel.updateMusicTextContent(it) },
+                    onMusicDurationChange = { viewModel.updateMusicTextDurationSec(it) },
+                    onApplyMusicText = { viewModel.prepareMusicTextTrack() },
                     onSelectMusicPreset = { viewModel.selectMusicPreset(it) },
                     onPickMusicFileClick = { musicPickerLauncher.launch(arrayOf("audio/*")) },
                     onMusicVolumeChange = { viewModel.setMusicVolume(it) },
@@ -192,14 +213,6 @@ fun StudioScreen(
             }
 
             item {
-                val canPreviewAndExport = uiState.photoBitmap != null &&
-                    uiState.wavFile != null &&
-                    uiState.audioEnvelope != null &&
-                    uiState.audioDurationMs > 0L &&
-                    !recordingState.isRecording &&
-                    !uiState.isAudioBusy &&
-                    !uiState.isMixingMusic
-
                 StyleAndExportCard(
                     aspectRatio = uiState.aspectRatio,
                     lipIntensity = uiState.lipIntensity,
