@@ -1,0 +1,106 @@
+<resources>
+    <string name="app_name">KAJOLKHAN</string>
+    <string name="app_tagline">১০০% চেহারা মিল ভয়েস ভিডিও</string>
+    <string name="nav_studio">স্টুডিও</string>
+    <string name="nav_gallery">আমার ভিডিও</string>
+    <string name="lang_toggle_bn">বাংলা</string>
+    <string name="lang_toggle_en">EN</string>
+
+    <string name="badge_face_match">১০০% আসল চেহারা</string>
+    <string name="badge_max_duration">সর্বোচ্চ ৬০ সেকেন্ড</string>
+
+    <string name="step_photo_title">১. আপনার ছবি</string>
+    <string name="step_photo_subtitle">আপনার আসল চেহারা ১০০% অপরিবর্তিত থাকবে</string>
+    <string name="btn_pick_photo">গ্যালারি থেকে ছবি</string>
+    <string name="btn_take_selfie">সেলফি তুলুন</string>
+    <string name="btn_sample_photo">আমার ছবি</string>
+    <string name="btn_adjust_landmarks">চোখ-মুখ ঠিক করুন</string>
+    <string name="btn_done_adjust">ঠিক করা শেষ</string>
+    <string name="face_detected_ok">চেহারা লক হয়েছে (১০০% মিল প্রস্তুত)</string>
+    <string name="face_not_detected">চেহারা অটো পাওয়া যায়নি — আঙুল দিয়ে মুখ ও চোখ চিহ্নিত করুন</string>
+    <string name="face_detecting">চেহারা ও ঠোঁট শনাক্ত হচ্ছে…</string>
+    <string name="hint_drag_markers">নিখুঁত লিপ-সিঙ্কের জন্য সবুজ মুখ ও নীল চোখের চিহ্ন টেনে বসান</string>
+    <string name="empty_photo_title">আপনার নিজের ছবি সিলেক্ট করুন</string>
+    <string name="empty_photo_desc">সামনে তাকানো পরিষ্কার ছবিতে ঠোঁটের নড়াচড়া সবচেয়ে বাস্তবসম্মত হয়</string>
+
+    <string name="step_voice_title">২. ভয়েস যোগ করুন (সর্বোচ্চ ১ মিনিট)</string>
+    <string name="tab_record">ভয়েস রেকর্ড</string>
+    <string name="tab_import">অডিও ফাইল</string>
+    <string name="tab_tts">লিখে ভয়েস</string>
+
+    <string name="btn_start_record">রেকর্ড শুরু করুন</string>
+    <string name="btn_stop_record">রেকর্ড থামান</string>
+    <string name="btn_play_audio">ভয়েস শুনুন</string>
+    <string name="btn_pause_audio">থামান</string>
+    <string name="btn_rerecord">আবার রেকর্ড</string>
+    <string name="mic_permission_needed">নিজের ভয়েস রেকর্ড করতে মাইক্রোফোন অনুমতি প্রয়োজন</string>
+    <string name="btn_grant_mic">অনুমতি দিন</string>
+    <string name="max_60s_note">সর্বোচ্চ ৬০ সেকেন্ড (০১:০০) পর্যন্ত রেকর্ড হবে</string>
+
+    <string name="btn_pick_audio">অডিও ফাইল বেছে নিন</string>
+    <string name="audio_imported_fmt">লোড হয়েছে: %1$s (%2$s)</string>
+    <string name="audio_trimmed_note">৬০ সেকেন্ডের বেশি অংশ স্বয়ংক্রিয়ভাবে কাটা হয়েছে</string>
+    <string name="audio_decoding">অডিও ওয়েভফর্ম তৈরি হচ্ছে…</string>
+
+    <string name="tts_label">আপনার কথা লিখুন (বাংলা বা ইংরেজি)</string>
+    <string name="tts_placeholder">আপনার ছবি কী বলবে তা এখানে লিখুন (১ মিনিট পর্যন্ত)…</string>
+    <string name="tts_lang_bn">বাংলা কণ্ঠ</string>
+    <string name="tts_lang_en">ইংরেজি কণ্ঠ</string>
+    <string name="tts_speed">কথা বলার গতি</string>
+    <string name="btn_generate_tts">ভয়েস তৈরি করুন</string>
+    <string name="tts_generating">ভয়েস তৈরি হচ্ছে…</string>
+    <string name="tts_error">এই ডিভাইসে টেক্সট-টু-ভয়েস তৈরি করা যায়নি</string>
+
+    <string name="step_style_title">৩. ভিডিও স্টাইল ও সিঙ্ক</string>
+    <string name="ratio_portrait">৯:১৬ রিলস</string>
+    <string name="ratio_square">১:১ স্কয়ার</string>
+    <string name="ratio_landscape">১৬:৯ ওয়াইড</string>
+    <string name="toggle_waveform">ভয়েস ওয়েভ বার</string>
+    <string name="toggle_head_motion">স্বাভাবিক মাথা ও চোখের পলক</string>
+    <string name="label_caption">ভিডিওতে লেখা / ক্যাপশন (ঐচ্ছিক)</string>
+    <string name="placeholder_caption">ভিডিওর নিচে দেখানোর জন্য ক্যাপশন লিখুন…</string>
+    <string name="label_lip_strength">ঠোঁট নড়াচড়ার মাত্রা</string>
+
+    <string name="btn_preview_talking">লাইভ কথা বলা দেখুন</string>
+    <string name="btn_stop_preview">প্রিভিউ থামান</string>
+    <string name="btn_export_mp4">ফুল HD (1080p) ভিডিও বানান</string>
+    <string name="badge_full_hd">1080p ফুল HD</string>
+    <string name="exporting_fmt">1080p ফুল HD ভিডিও তৈরি হচ্ছে… %1$d%%</string>
+    <string name="btn_cancel_export">বাতিল</string>
+    <string name="export_success">ফুল HD 1080p ভিডিও তৈরি সম্পন্ন! আমার ভিডিওতে সেভ হয়েছে</string>
+    <string name="export_error">ভিডিও তৈরিতে সমস্যা: %1$s</string>
+
+    <string name="tts_lang_auto">অটো ভাষা</string>
+    <string name="tts_auto_caption_hint">যা লিখবেন তা ভিডিওতে সাবটাইটেল হিসেবে দেখাবে</string>
+
+    <string name="label_caption_font">লেখার ফন্ট স্টাইল</string>
+    <string name="font_hind">বাংলা স্যান্স</string>
+    <string name="font_outfit">মডার্ন বোল্ড</string>
+    <string name="font_playfair">ক্লাসিক সেরিফ</string>
+    <string name="font_bebas">সিনেমা টাইটেল</string>
+    <string name="font_mono">স্টুডিও মনো</string>
+
+    <string name="music_section_title">আলাদা ব্যাকগ্রাউন্ড মিউজিক (ঐচ্ছিক)</string>
+    <string name="music_none">মিউজিক নেই</string>
+    <string name="music_lofi">সফট লো-ফাই</string>
+    <string name="music_ambient">সিনেম্যাটিক প্যাড</string>
+    <string name="music_pick_file">ফোন থেকে মিউজিক</string>
+    <string name="music_volume_label">মিউজিকের ভলিউম</string>
+    <string name="music_loaded_fmt">মিউজিক: %1$s</string>
+
+    <string name="gallery_title">আমার ভয়েস ভিডিও</string>
+    <string name="gallery_empty_title">এখনও কোনো ভিডিও নেই</string>
+    <string name="gallery_empty_desc">স্টুডিওতে নিজের ছবি এবং ১ মিনিট পর্যন্ত ভয়েস দিয়ে আপনার প্রথম কথা বলা ভিডিও তৈরি করুন।</string>
+    <string name="btn_go_studio">স্টুডিওতে যান</string>
+    <string name="btn_save_to_device">গ্যালারিতে সেভ</string>
+    <string name="btn_share_video">শেয়ার</string>
+    <string name="btn_delete_video">মুছুন</string>
+    <string name="saved_to_gallery_msg">Movies/KAJOLKHAN ফোল্ডারে সেভ হয়েছে</string>
+    <string name="save_gallery_failed">গ্যালারিতে সেভ করা যায়নি</string>
+    <string name="player_title">ভিডিও প্রিভিউ</string>
+    <string name="btn_back">ফিরে যান</string>
+    <string name="video_title_default">KAJOLKHAN 1080p ভিডিও</string>
+    <string name="confirm_delete">এই ভিডিওটি মুছে ফেলবেন?</string>
+    <string name="btn_confirm">মুছুন</string>
+    <string name="btn_cancel">না</string>
+</resources>

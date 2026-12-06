@@ -1,0 +1,106 @@
+<resources>
+    <string name="app_name">KAJOLKHAN</string>
+    <string name="app_tagline">100% Face-Match Voice Video</string>
+    <string name="nav_studio">Studio</string>
+    <string name="nav_gallery">My Videos</string>
+    <string name="lang_toggle_bn">বাংলা</string>
+    <string name="lang_toggle_en">EN</string>
+
+    <string name="badge_face_match">100% Face Lock</string>
+    <string name="badge_max_duration">Up to 60s HD</string>
+
+    <string name="step_photo_title">1. Portrait Photo</string>
+    <string name="step_photo_subtitle">Your exact face stays 100% unchanged</string>
+    <string name="btn_pick_photo">Pick Photo</string>
+    <string name="btn_take_selfie">Selfie</string>
+    <string name="btn_sample_photo">My Photo</string>
+    <string name="btn_adjust_landmarks">Adjust Mouth &amp; Eyes</string>
+    <string name="btn_done_adjust">Done Adjusting</string>
+    <string name="face_detected_ok">Face Locked (100% Match Ready)</string>
+    <string name="face_not_detected">No face auto-detected — drag markers manually</string>
+    <string name="face_detecting">Detecting face landmarks…</string>
+    <string name="hint_drag_markers">Drag green mouth ring or blue eye markers for exact sync</string>
+    <string name="empty_photo_title">Select your portrait photo</string>
+    <string name="empty_photo_desc">Front-facing portrait works best for realistic lip-sync</string>
+
+    <string name="step_voice_title">2. Voice Track (Max 1:00)</string>
+    <string name="tab_record">Record Mic</string>
+    <string name="tab_import">Import Audio</string>
+    <string name="tab_tts">Text to Voice</string>
+
+    <string name="btn_start_record">Tap to Record</string>
+    <string name="btn_stop_record">Stop Recording</string>
+    <string name="btn_play_audio">Play Voice</string>
+    <string name="btn_pause_audio">Pause</string>
+    <string name="btn_rerecord">Re-record</string>
+    <string name="mic_permission_needed">Microphone permission is needed to record your voice</string>
+    <string name="btn_grant_mic">Allow Mic</string>
+    <string name="max_60s_note">Auto-stops at 60 seconds (01:00)</string>
+
+    <string name="btn_pick_audio">Choose Audio File</string>
+    <string name="audio_imported_fmt">Loaded: %1$s (%2$s)</string>
+    <string name="audio_trimmed_note">Trimmed to 60s maximum duration</string>
+    <string name="audio_decoding">Preparing audio waveform…</string>
+
+    <string name="tts_label">Type your speech (Bengali or English)</string>
+    <string name="tts_placeholder">Write what you want your photo to say (up to 1 minute)…</string>
+    <string name="tts_lang_bn">Bengali Voice</string>
+    <string name="tts_lang_en">English Voice</string>
+    <string name="tts_speed">Speech Speed</string>
+    <string name="btn_generate_tts">Generate Voice Track</string>
+    <string name="tts_generating">Synthesizing natural voice…</string>
+    <string name="tts_error">Could not synthesize speech on this device</string>
+
+    <string name="step_style_title">3. Video Style &amp; Sync</string>
+    <string name="ratio_portrait">9:16 Reels</string>
+    <string name="ratio_square">1:1 Square</string>
+    <string name="ratio_landscape">16:9 Wide</string>
+    <string name="toggle_waveform">Voice Wave Bar</string>
+    <string name="toggle_head_motion">Natural Head &amp; Blink</string>
+    <string name="label_caption">On-screen Caption (Optional)</string>
+    <string name="placeholder_caption">Add a title or subtitle overlay…</string>
+    <string name="label_lip_strength">Lip Movement Intensity</string>
+
+    <string name="btn_preview_talking">Preview Talking Face</string>
+    <string name="btn_stop_preview">Stop Preview</string>
+    <string name="btn_export_mp4">Create Full HD 1080p Video</string>
+    <string name="badge_full_hd">1080p Full HD</string>
+    <string name="exporting_fmt">Rendering 1080p Full HD MP4… %1$d%%</string>
+    <string name="btn_cancel_export">Cancel</string>
+    <string name="export_success">Full HD 1080p video ready! Saved to My Videos</string>
+    <string name="export_error">Video export failed: %1$s</string>
+
+    <string name="tts_lang_auto">Auto Detect</string>
+    <string name="tts_auto_caption_hint">Sync text as on-screen captions</string>
+
+    <string name="label_caption_font">Caption Font Style</string>
+    <string name="font_hind">Bangla Sans</string>
+    <string name="font_outfit">Modern Bold</string>
+    <string name="font_playfair">Classic Serif</string>
+    <string name="font_bebas">Cinema Title</string>
+    <string name="font_mono">Studio Mono</string>
+
+    <string name="music_section_title">Background Music (Optional)</string>
+    <string name="music_none">No Music</string>
+    <string name="music_lofi">Warm Lo-Fi</string>
+    <string name="music_ambient">Cinematic Pad</string>
+    <string name="music_pick_file">Pick Song / Audio</string>
+    <string name="music_volume_label">Music Volume</string>
+    <string name="music_loaded_fmt">Music: %1$s</string>
+
+    <string name="gallery_title">My Voice Videos</string>
+    <string name="gallery_empty_title">No voice videos yet</string>
+    <string name="gallery_empty_desc">Pick your photo and record up to 1 minute of voice in the Studio to create your first talking video.</string>
+    <string name="btn_go_studio">Open Studio</string>
+    <string name="btn_save_to_device">Save to Gallery</string>
+    <string name="btn_share_video">Share</string>
+    <string name="btn_delete_video">Delete</string>
+    <string name="saved_to_gallery_msg">Saved to Movies/KAJOLKHAN</string>
+    <string name="save_gallery_failed">Could not save to gallery</string>
+    <string name="player_title">Video Preview</string>
+    <string name="btn_back">Back</string>
+    <string name="video_title_default">KAJOLKHAN 1080p Clip</string>
+    <string name="confirm_delete">Delete this video?</string>
+    <string name="btn_confirm">Delete</string>
+    <string name="btn_cancel">Cancel</string>
+</resources>

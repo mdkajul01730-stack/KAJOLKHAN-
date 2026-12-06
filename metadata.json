@@ -1,0 +1,6 @@
+{
+  "name": "KAJOLKHAN",
+  "description": "Create 1-minute Full HD 1080p 100% face-matching talking voice videos with KAJOLKHAN.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
