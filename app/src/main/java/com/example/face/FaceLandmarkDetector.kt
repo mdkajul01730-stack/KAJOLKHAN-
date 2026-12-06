@@ -16,6 +16,7 @@ import com.google.mlkit.vision.face.FaceContour
 import com.google.mlkit.vision.face.FaceDetection
 import com.google.mlkit.vision.face.FaceDetectorOptions
 import com.google.mlkit.vision.face.FaceLandmark
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
@@ -99,29 +100,36 @@ object FaceLandmarkDetector {
     }
 
     suspend fun detectLandmarks(bitmap: Bitmap): FaceLandmarksNormalized = withContext(Dispatchers.Default) {
-        val options = FaceDetectorOptions.Builder()
-            .setPerformanceMode(FaceDetectorOptions.PERFORMANCE_MODE_ACCURATE)
-            .setLandmarkMode(FaceDetectorOptions.LANDMARK_MODE_ALL)
-            .setContourMode(FaceDetectorOptions.CONTOUR_MODE_ALL)
-            .setMinFaceSize(0.15f)
-            .build()
+        val faces: List<Face> = try {
+            val options = FaceDetectorOptions.Builder()
+                .setPerformanceMode(FaceDetectorOptions.PERFORMANCE_MODE_ACCURATE)
+                .setLandmarkMode(FaceDetectorOptions.LANDMARK_MODE_ALL)
+                .setContourMode(FaceDetectorOptions.CONTOUR_MODE_ALL)
+                .setMinFaceSize(0.15f)
+                .build()
 
-        val detector = FaceDetection.getClient(options)
-        val image = InputImage.fromBitmap(bitmap, 0)
+            val detector = FaceDetection.getClient(options)
+            val image = InputImage.fromBitmap(bitmap, 0)
 
-        val faces: List<Face> = suspendCancellableCoroutine { cont ->
-            detector.process(image)
-                .addOnSuccessListener { result ->
-                    if (cont.isActive) cont.resume(result)
+            val result = suspendCancellableCoroutine<List<Face>> { cont ->
+                detector.process(image)
+                    .addOnSuccessListener { detected ->
+                        if (cont.isActive) cont.resume(detected)
+                    }
+                    .addOnFailureListener {
+                        if (cont.isActive) cont.resume(emptyList())
+                    }
+                cont.invokeOnCancellation {
+                    runCatching { detector.close() }
                 }
-                .addOnFailureListener {
-                    if (cont.isActive) cont.resume(emptyList())
-                }
-            cont.invokeOnCancellation {
-                runCatching { detector.close() }
             }
+            runCatching { detector.close() }
+            result
+        } catch (ce: CancellationException) {
+            throw ce
+        } catch (_: Throwable) {
+            emptyList()
         }
-        runCatching { detector.close() }
 
         val face = faces.maxByOrNull { it.boundingBox.width() * it.boundingBox.height() }
             ?: return@withContext FaceLandmarksNormalized(isAutoDetected = false)

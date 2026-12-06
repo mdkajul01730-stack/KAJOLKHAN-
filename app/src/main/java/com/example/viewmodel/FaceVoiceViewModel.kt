@@ -119,18 +119,25 @@ class FaceVoiceViewModel(application: Application) : AndroidViewModel(applicatio
         stopPlayback()
         viewModelScope.launch {
             _uiState.update { it.copy(isDetectingFace = true, isAdjustingLandmarks = false) }
-            val bmp = FaceLandmarkDetector.loadBitmapFromUri(appContext, uri)
-            if (bmp == null) {
+            try {
+                val bmp = FaceLandmarkDetector.loadBitmapFromUri(appContext, uri)
+                if (bmp == null) {
+                    _uiState.update { it.copy(isDetectingFace = false) }
+                    return@launch
+                }
+                val detected = runCatching { FaceLandmarkDetector.detectLandmarks(bmp) }
+                    .getOrDefault(FaceLandmarksNormalized(isAutoDetected = false))
+                _uiState.update {
+                    it.copy(
+                        photoBitmap = bmp,
+                        landmarks = detected,
+                        isDetectingFace = false
+                    )
+                }
+            } catch (ce: kotlinx.coroutines.CancellationException) {
+                throw ce
+            } catch (_: Throwable) {
                 _uiState.update { it.copy(isDetectingFace = false) }
-                return@launch
-            }
-            val detected = FaceLandmarkDetector.detectLandmarks(bmp)
-            _uiState.update {
-                it.copy(
-                    photoBitmap = bmp,
-                    landmarks = detected,
-                    isDetectingFace = false
-                )
             }
         }
     }
@@ -139,18 +146,25 @@ class FaceVoiceViewModel(application: Application) : AndroidViewModel(applicatio
         stopPlayback()
         viewModelScope.launch {
             _uiState.update { it.copy(isDetectingFace = true, isAdjustingLandmarks = false) }
-            val bmp = FaceLandmarkDetector.loadBitmapFromDrawable(appContext, R.drawable.img_kajol_portrait)
-            if (bmp == null) {
+            try {
+                val bmp = FaceLandmarkDetector.loadBitmapFromDrawable(appContext, R.drawable.img_kajol_portrait)
+                if (bmp == null) {
+                    _uiState.update { it.copy(isDetectingFace = false) }
+                    return@launch
+                }
+                val detected = runCatching { FaceLandmarkDetector.detectLandmarks(bmp) }
+                    .getOrDefault(FaceLandmarksNormalized(isAutoDetected = false))
+                _uiState.update {
+                    it.copy(
+                        photoBitmap = bmp,
+                        landmarks = detected,
+                        isDetectingFace = false
+                    )
+                }
+            } catch (ce: kotlinx.coroutines.CancellationException) {
+                throw ce
+            } catch (_: Throwable) {
                 _uiState.update { it.copy(isDetectingFace = false) }
-                return@launch
-            }
-            val detected = FaceLandmarkDetector.detectLandmarks(bmp)
-            _uiState.update {
-                it.copy(
-                    photoBitmap = bmp,
-                    landmarks = detected,
-                    isDetectingFace = false
-                )
             }
         }
     }

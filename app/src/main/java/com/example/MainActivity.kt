@@ -1,10 +1,14 @@
 package com.example
 
 import android.content.Context
+import android.content.ContextWrapper
 import android.content.Intent
 import android.content.res.Configuration
+import android.content.res.Resources
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.LocalActivityResultRegistryOwner
+import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.BorderStroke
@@ -55,6 +59,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
@@ -98,12 +103,16 @@ class MainActivity : ComponentActivity() {
         setContent {
             val viewModel: FaceVoiceViewModel = viewModel()
             val langCode by viewModel.languageCode.collectAsStateWithLifecycle()
-            val baseContext = LocalContext.current
-            val localizedContext = remember(baseContext, langCode) {
-                createLocalizedContext(baseContext, langCode)
+            val localizedContext = remember(this@MainActivity, langCode) {
+                createLocalizedContext(this@MainActivity, langCode)
             }
 
-            CompositionLocalProvider(LocalContext provides localizedContext) {
+            CompositionLocalProvider(
+                LocalContext provides localizedContext,
+                LocalConfiguration provides localizedContext.resources.configuration,
+                LocalActivityResultRegistryOwner provides this@MainActivity,
+                LocalOnBackPressedDispatcherOwner provides this@MainActivity
+            ) {
                 FaceVoiceTheme {
                     FaceVoiceAppRoot(
                         viewModel = viewModel,
@@ -119,7 +128,13 @@ private fun createLocalizedContext(base: Context, langCode: String): Context {
     val locale = Locale(langCode)
     val config = Configuration(base.resources.configuration)
     config.setLocale(locale)
-    return base.createConfigurationContext(config)
+    val configContext = base.createConfigurationContext(config)
+    return object : ContextWrapper(base) {
+        override fun getResources(): Resources = configContext.resources
+        override fun createConfigurationContext(overrideConfiguration: Configuration): Context {
+            return base.createConfigurationContext(overrideConfiguration)
+        }
+    }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
